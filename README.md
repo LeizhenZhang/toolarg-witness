@@ -1,12 +1,41 @@
 # toolarg-witness
 
-Find argument meaning lost by pure tool-schema conversion adapters. The reference function is inspected with `inspect.signature`; its body is never dispatched.
+<picture>
+  <source media="(max-width: 600px)" srcset="https://raw.githubusercontent.com/LeizhenZhang/toolarg-witness/main/docs/assets/banner-mobile.svg">
+  <img src="https://raw.githubusercontent.com/LeizhenZhang/toolarg-witness/main/docs/assets/banner.svg" alt="toolarg-witness: Keep argument meaning through each adapter.">
+</picture>
+
+[![Documentation Status](https://github.com/LeizhenZhang/toolarg-witness/actions/workflows/docs.yml/badge.svg)](https://leizhenzhang.github.io/toolarg-witness/) [![Tests](https://github.com/LeizhenZhang/toolarg-witness/actions/workflows/test.yml/badge.svg)](https://github.com/LeizhenZhang/toolarg-witness/actions/workflows/test.yml) [![PyPI version](https://img.shields.io/pypi/v/toolarg-witness?color=7c3aed)](https://pypi.org/project/toolarg-witness/) [![Python requirement](https://img.shields.io/badge/Python-%3E%3D3.10-3776AB?logo=python&logoColor=white)](https://github.com/LeizhenZhang/toolarg-witness/blob/main/pyproject.toml) [![License](https://img.shields.io/github/license/LeizhenZhang/toolarg-witness)](https://github.com/LeizhenZhang/toolarg-witness/blob/main/LICENSE)
+
+[![Release History](https://img.shields.io/badge/%E2%9C%8D%EF%B8%8F_Release_History%21--None.svg?style=social&logo=github)](https://github.com/LeizhenZhang/toolarg-witness/releases) [![GitHub stars](https://img.shields.io/github/stars/LeizhenZhang/toolarg-witness?style=social)](https://github.com/LeizhenZhang/toolarg-witness/stargazers)
+
+[Documentation](https://leizhenzhang.github.io/toolarg-witness/) · [Quick start](#quick-start) · [User guide](https://leizhenzhang.github.io/toolarg-witness/guide/) · [API reference](https://leizhenzhang.github.io/toolarg-witness/reference/) · [Examples](https://leizhenzhang.github.io/toolarg-witness/examples/) · [Release history](https://github.com/LeizhenZhang/toolarg-witness/releases)
+
+Find argument meaning lost by pure tool-schema conversion adapters.
+
+## What it does
+
+- Inspect Python signatures without calling tool bodies.
+- Compare omission, null, defaults and explicit input.
+- Export pure offline regression witnesses.
+
+## Install
+
+```sh
+python -m pip install toolarg-witness==0.1.0
+```
+
+Python >=3.10 is declared by the package metadata. See [validation](https://leizhenzhang.github.io/toolarg-witness/validation/) for the interpreters and integrations actually tested.
+
+## Quick start
 
 ```python
 from toolarg_witness import audit_tool
 
+
 def search(query: str, limit: int | None = 10):
     raise AssertionError("This body is never dispatched")
+
 
 report = audit_tool(function=search, adapter=lambda data: {k: v for k, v in data.items() if v})
 assert not report.passed
@@ -15,25 +44,37 @@ assert audit_tool(function=search, adapter=dict).passed
 print(report.to_json())
 ```
 
-`audit_tool(function=..., adapter=..., cases=None, distinguish_provided=True, equivalent=None)` accepts one pure conversion callable or a list of `(stage_name, callable)` stages. Each stage accepts and returns a Python argument mapping. Wrap schema generation and restoration into a single pure adapter when its intermediate representation is different. Function signatures are bound without invoking the function.
+An executable version is available in `examples/arguments.py`.
 
-By default, required primitive parameters receive synthetic values. Nullable integer parameters include omission, explicit null, zero and the declared default. Supply explicit JSON-compatible cases for other required annotations or a domain-specific valid-input set. Binding checks argument names and defaults and follows Python's runtime binding behavior; it does not perform annotation-based validation. Input cases must be declared semantically valid by the caller.
+## How it works
 
-Reports distinguish default loss, null confusion, changed requiredness, type conversion, changed providedness and value differences. Final semantic differences are attributed to their first observed mismatching stage. Temporary representation changes that are restored are accepted. Collision witnesses show two inputs with distinct reference meanings that produce the same final binding.
+<picture>
+  <source media="(max-width: 600px)" srcset="https://raw.githubusercontent.com/LeizhenZhang/toolarg-witness/main/docs/assets/workflow-mobile.svg">
+  <img src="https://raw.githubusercontent.com/LeizhenZhang/toolarg-witness/main/docs/assets/workflow.svg" alt="toolarg-witness workflow">
+</picture>
 
-Use `distinguish_provided=False` when the business contract treats an omitted argument and its explicit default as equivalent. A custom `equivalent(Binding, Binding)` callback can state further equivalences. `report.passed`, `report.to_dict()` and `report.to_json()` provide the outcome. `report.export(directory, function_ref="module:callable", adapter_ref="module:pure_adapter")` writes JSON evidence and an offline pytest regression. A local callable needs an explicit importable reference before exporting. When a custom equivalence callback is used, export also requires it to be importable or supplied as `equivalent_ref="module:equivalent"`; the generated test preserves that exact contract.
+## Documentation
 
-Only supplied trusted, pure converters run. No tool registry, model request, network client or function dispatcher is used. Inspect an exported report before sharing any real argument data.
+| Start here | What you will find |
+|---|---|
+| [Getting started](https://leizhenzhang.github.io/toolarg-witness/getting-started/) | Installation, first run and environment requirements |
+| [User guide](https://leizhenzhang.github.io/toolarg-witness/guide/) | Project-specific behavior, options and supported inputs |
+| [API and CLI reference](https://leizhenzhang.github.io/toolarg-witness/reference/) | Source-derived interfaces and command entry points |
+| [Examples](https://leizhenzhang.github.io/toolarg-witness/examples/) | Runnable examples and configuration recipes |
+| [Validation and limits](https://leizhenzhang.github.io/toolarg-witness/validation/) | Actual checks and compatibility boundaries |
+| [Troubleshooting](https://leizhenzhang.github.io/toolarg-witness/troubleshooting/) | Common failure states and what to inspect |
+| [Release history](https://github.com/LeizhenZhang/toolarg-witness/blob/main/CHANGELOG.md) | Published version history and unreleased changes |
 
-## Local development
+## Release status
 
-```sh
-python -m pip install -e '.[dev]'
-python -m pytest -q
-python -m build
-python -m twine check dist/*
-```
+Current PyPI release: **0.1.0**. Install from PyPI with the command above.
 
-The wheel example is `examples/arguments.py`. Licensed under the MIT License. See [LICENSE](LICENSE). PyPI publication is pending.
+Documentation follows the current `main` branch. Version-tagged source is available from [GitHub Releases](https://github.com/LeizhenZhang/toolarg-witness/releases).
 
-Source: https://github.com/LeizhenZhang/toolarg-witness
+## Contributing
+
+See [CONTRIBUTING.md](https://github.com/LeizhenZhang/toolarg-witness/blob/main/CONTRIBUTING.md) for local checks, documentation builds and issue guidance.
+
+## License
+
+[MIT License](https://github.com/LeizhenZhang/toolarg-witness/blob/main/LICENSE). Copyright (c) 2026 Leizhen Zhang.

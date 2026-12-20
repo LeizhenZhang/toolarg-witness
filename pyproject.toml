@@ -32,3 +32,5 @@ line-length = 100
 [project.urls]
 Source = "https://github.com/LeizhenZhang/toolarg-witness"
 Issues = "https://github.com/LeizhenZhang/toolarg-witness/issues"
+Documentation = "https://leizhenzhang.github.io/toolarg-witness/"
+Changelog = "https://github.com/LeizhenZhang/toolarg-witness/blob/main/CHANGELOG.md"
