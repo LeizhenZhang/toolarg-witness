@@ -93,3 +93,10 @@ def test_automatic_nonnullable_cases_do_not_invent_null_inputs():
         return dict(data)
 
     assert audit_tool(function=nonnullable, adapter=strict_adapter).passed
+
+
+def test_export_never_silently_replaces_custom_semantics(tmp_path):
+    report = audit_tool(function=search, adapter=dict, equivalent=lambda a, b: a.values == b.values)
+    with pytest.raises(ValueError, match="equivalence"):
+        report.export(tmp_path, function_ref="test_witness:search", adapter_ref="builtins:dict")
+    assert not (tmp_path / "reproduction.json").exists()

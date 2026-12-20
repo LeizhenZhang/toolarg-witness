@@ -67,6 +67,8 @@ class AuditReport:
     distinguish_provided: bool
     function_reference: str | None = field(repr=False)
     adapter_references: list[tuple[str, str | None]] = field(repr=False)
+    custom_equivalence: bool = False
+    equivalence_reference: str | None = field(default=None, repr=False)
 
     @property
     def passed(self) -> bool:
@@ -84,7 +86,7 @@ class AuditReport:
     def to_json(self) -> str:
         return json.dumps(self.to_dict(), indent=2, ensure_ascii=False, allow_nan=False)
 
-    def export(self, directory, *, function_ref=None, adapter_ref=None):
+    def export(self, directory, *, function_ref=None, adapter_ref=None, equivalent_ref=None):
         function_ref = function_ref or self.function_reference
         adapters = self.adapter_references
         if adapter_ref:
@@ -93,6 +95,9 @@ class AuditReport:
             adapters = [(adapters[0][0], adapter_ref)]
         if not function_ref or any(reference is None for _, reference in adapters):
             raise ValueError("Export needs importable module:callable references")
+        equivalent_ref = equivalent_ref or self.equivalence_reference
+        if self.custom_equivalence and not equivalent_ref:
+            raise ValueError("Custom equivalence needs an importable equivalent_ref for replay")
         directory = Path(directory)
         directory.mkdir(parents=True, exist_ok=True)
         data = {
@@ -100,6 +105,7 @@ class AuditReport:
             "adapters": adapters,
             "cases": self.cases,
             "distinguish_provided": self.distinguish_provided,
+            "equivalent": equivalent_ref,
         }
         (directory / "reproduction.json").write_text(
             json.dumps(data, indent=2, ensure_ascii=False) + "\n"
@@ -121,7 +127,8 @@ def test_argument_contract():
     data = json.loads(Path(__file__).with_name("reproduction.json").read_text())
     adapters = [(name, resolve(reference)) for name, reference in data["adapters"]]
     report = audit_tool(function=resolve(data["function"]), adapter=adapters,
-                        cases=data["cases"], distinguish_provided=data["distinguish_provided"])
+                        cases=data["cases"], distinguish_provided=data["distinguish_provided"],
+                        equivalent=resolve(data["equivalent"]) if data.get("equivalent") else None)
     assert report.passed, report.to_dict()
 """)
 
@@ -220,6 +227,8 @@ def audit_tool(
                 category = "null_confusion"
             elif _types(expected.values) != _types(actual.values):
                 category = "type_conversion"
+            elif changed:
+                category = "value_changed"
             elif expected.provided != actual.provided:
                 category = "providedness_changed"
             else:
@@ -258,4 +267,6 @@ def audit_tool(
         distinguish_provided,
         _reference(function),
         [(name, _reference(step)) for name, step in stages],
+        equivalent is not None,
+        _reference(equivalent) if equivalent is not None else None,
     )
