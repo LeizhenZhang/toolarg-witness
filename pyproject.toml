@@ -7,6 +7,8 @@ name = "toolarg-witness"
 dynamic = ["version"]
 description = "Find argument meaning lost by pure tool-schema conversion adapters"
 readme = "README.md"
+license = "MIT"
+license-files = ["LICENSE"]
 requires-python = ">=3.10"
 authors = [{name = "Leizhen Zhang"}]
 dependencies = []
@@ -26,3 +28,7 @@ testpaths = ["tests"]
 [tool.ruff]
 target-version = "py310"
 line-length = 100
+
+[project.urls]
+Source = "https://github.com/LeizhenZhang/toolarg-witness"
+Issues = "https://github.com/LeizhenZhang/toolarg-witness/issues"

@@ -34,4 +34,4 @@ python -m build
 python -m twine check dist/*
 ```
 
-The wheel example is `examples/arguments.py`. License selection is pending maintainer review. No remote publication has been performed.
+The wheel example is `examples/arguments.py`. Licensed under the MIT License. See [LICENSE](LICENSE). No remote publication has been performed.
